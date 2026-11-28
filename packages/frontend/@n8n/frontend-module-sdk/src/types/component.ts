@@ -38,6 +38,8 @@ import type { INodeTypeDescription, IWorkflowSettings } from 'n8n-workflow';
  * `showConnectActions`, it emits `connect` and `open-detail` with the item, and `create` with the
  * active category. Its `row-footer` slot gets `{ item }` under each row. The contract test in
  * `ToolsConnectionModal.test.ts` keeps these names in sync.
+ * `assistant-usage` is the n8n Assistant usage of the instance: filters, totals, charts and users.
+ * It loads the usage itself. Render it only when the `assistantUsageAvailable` capability is true.
  */
 export type ModuleComponentSlot =
 	| 'project-filter'
@@ -51,7 +53,8 @@ export type ModuleComponentSlot =
 	| 'node-type-icon'
 	| 'credential-type-icon'
 	| 'agent-modal-multi-step'
-	| 'tools-connection-modal';
+	| 'tools-connection-modal'
+	| 'assistant-usage';
 
 /**
  * The `v-model` value of the `project-filter` slot. `null` means "all projects".

@@ -88,4 +88,11 @@ export const registerComponentSlots = () => {
 			async () => await import('@/features/shared/toolsConnection/ToolsConnectionModal.vue'),
 		),
 	);
+
+	componentRegistry.register(
+		'assistant-usage',
+		defineAsyncComponent(
+			async () => await import('@/features/ai/instanceAi/components/usage/AssistantUsage.vue'),
+		),
+	);
 };
