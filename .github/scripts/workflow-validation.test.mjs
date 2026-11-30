@@ -504,17 +504,23 @@ describe('n8n node check in PR CI', () => {
 		assert.equal(base.env.BASE_SHA, '${{ needs.install-and-build.outputs.lockfile_base }}');
 	});
 
-	it('runs the override check only when the breaking-change check fails', () => {
-		const check = stepNamed(workflow, 'n8n-node', 'Check for breaking changes');
-		const override = stepNamed(
-			workflow,
-			'n8n-node',
-			'Check for an override of the breaking changes',
-		);
+	it('runs only the up-to-date check in the merge queue', () => {
+		const upToDate = stepNamed(workflow, 'n8n-node', 'Check that the node is up to date');
+		const check = stepNamed(workflow, 'n8n-node', 'Check the node against the base branch');
+		const report = stepNamed(workflow, 'n8n-node', 'Report the node check in the PR');
+		assert.equal(upToDate.if, "github.event_name == 'merge_group'");
+		assert.equal(check.if, "github.event_name == 'pull_request'");
+		assert.equal(report.if, "github.event_name == 'pull_request'");
+	});
+
+	it('lets the report script decide the PR result from the report of the check', () => {
+		const check = stepNamed(workflow, 'n8n-node', 'Check the node against the base branch');
+		const report = stepNamed(workflow, 'n8n-node', 'Report the node check in the PR');
 		assert.equal(check['continue-on-error'], true);
-		assert.match(check.run, /generate --check --base dist\/base\.ts$/);
-		assert.equal(override.if, `steps.${check.id}.outcome == 'failure'`);
-		assert.equal(override.with.script, '.github/scripts/quality/check-n8n-node-override.mjs');
+		assert.match(check.run, /generate --check --base dist\/base\.ts --report dist\/report\.json$/);
+		assert.equal(report['continue-on-error'] ?? false, false);
+		assert.equal(report.env.N8N_NODE_REPORT, 'packages/@n8n/n8n-node-codegen/dist/report.json');
+		assert.equal(report.with.script, '.github/scripts/quality/check-n8n-node.mjs');
 	});
 });
 
