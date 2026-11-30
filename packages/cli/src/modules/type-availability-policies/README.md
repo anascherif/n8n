@@ -360,6 +360,34 @@ Each project's verdicts are compared with the verdicts of a project that has no 
 A project rule on a hidden type, or on a tool variant that follows its base, adds nothing to the
 counts. The counts compare each project with the same list of types, type by type.
 
+### Which projects restrict each type
+
+`GET /node-type-policies/projects` and `GET /credential-type-policies/projects` return, for each
+type, the team projects that restrict it and the team projects that opt in to it. The Projects
+column on the instance policy page reads it in one call. Each route needs the `manage` scope of its
+own kind only.
+
+The response is `{ projects, types }`. `types` has an entry only for a type that at least one
+project restricts or opts in to. Each entry holds project ids, and `projects` holds each referenced
+project once, with its name and icon. A project with a deny default can list on almost every type,
+so this keeps the response small. The types are the ones the access route of that kind lists, so
+a hidden type or a tool variant that follows its base has no entry.
+
+- `restrictedBy` lists the projects whose own policy denies the type, by a rule or by its default
+  action. A project with a deny default therefore lists on each type that it does not allow by a
+  rule.
+- `optedInBy` lists the projects with an `allow` rule that matches the type, when the instance
+  delegates the type. An allow default does not opt in, the same as for a `delegate` at
+  enforcement. This is the same opt-in as the `optedIn` count of `GET /project-policies`.
+
+The `restricted` count of `GET /project-policies` compares composed verdicts, so it leaves out a
+project deny on a type that the instance denies too. This route lists that project, because an
+admin must see it before the admin allows the type at instance scope. An `allow` rule on a type
+that the instance allows or denies changes nothing, so it is not an opt-in.
+
+Personal projects are left out. Each list is in project name order. The route reads the database,
+not the snapshot, so a project policy shows right after it is saved.
+
 ### Give a team project its own policy
 
 `POST /project-policies` with the body `{ projectId }` gives a team project a policy of both kinds.
@@ -514,9 +542,9 @@ through a sealed repository method, and the lint rule that guards that has no al
 | `type-availability-policy.service.ts`             | Reads and writes the store, with versioning and row locks                       |
 | `type-availability-policy-snapshot.ts`            | Holds every scope in memory for decisions, and keeps it fresh                   |
 | `effective-policy.ts`                             | The composed policy of one scope, and its allow-all default                     |
-| `type-availability-policy-instance.controller.ts` | Instance scope, documents, attachments and access of each type, `node-types`    |
+| `type-availability-policy-instance.controller.ts` | Instance scope, documents, attachments, access and projects of each type, `node-types` |
 | `type-availability-policy-project.controller.ts`  | A project's own scope and access of each type, for project admins, `node-types` |
-| `credential-type-policy-instance.controller.ts`   | Instance scope, documents, attachments and access of each type, `credential-types` |
+| `credential-type-policy-instance.controller.ts`   | Instance scope, documents, attachments, access and projects of each type, `credential-types` |
 | `credential-type-policy-project.controller.ts`    | A project's own scope and access of each type, for project admins, `credential-types` |
 | `project-policies.controller.ts`                  | List and create the project policies of team projects, for both kinds           |
 | `listed-node-types.ts`                            | The node types the policy pages list, for the access routes and counts          |
