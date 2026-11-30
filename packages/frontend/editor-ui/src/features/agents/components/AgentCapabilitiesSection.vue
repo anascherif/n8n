@@ -927,7 +927,11 @@ function openExistingSubAgentModal(subAgent: {
 					v-else
 					v-bind="
 						rowHeading(
-							i18n.baseText('agents.builder.capabilities.subAgents.title'),
+							i18n.baseText(
+								props.rowVariant === 'chipRow'
+									? 'agents.builder.subAgents.title'
+									: 'agents.builder.capabilities.subAgents.title',
+							),
 							i18n.baseText('agents.builder.capabilities.subAgents.description'),
 						)
 					"
@@ -967,11 +971,7 @@ function openExistingSubAgentModal(subAgent: {
 						</AgentItemContextMenu>
 					</div>
 				</component>
-				<div
-					v-if="props.rowVariant === 'subSection'"
-					:class="$style.divider"
-					aria-hidden="true"
-				/>
+				<div v-if="props.rowVariant === 'subSection'" :class="$style.divider" aria-hidden="true" />
 			</template>
 			<div v-if="props.rowVariant === 'chipRow'" :class="$style.divider" aria-hidden="true" />
 			<AgentWebSearchSection
