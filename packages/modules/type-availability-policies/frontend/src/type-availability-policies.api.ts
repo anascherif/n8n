@@ -11,7 +11,9 @@ import type {
 	PolicyEffectiveWriteResultPublicDto,
 	ProjectPoliciesResponse,
 	ProjectPolicySummary,
+	ProjectTypeAccessResponse,
 	SetInstanceTypeAccessDto,
+	SetProjectTypeAccessDto,
 	SubWorkflowPolicyCheckResponse,
 	WorkflowTransferPreview,
 } from '@n8n/api-types';
@@ -73,6 +75,54 @@ export async function fetchInstanceAccess(
 	kind: RestrictedTypeKind,
 ): Promise<InstanceTypeAccessResponse> {
 	return await makeRestApiRequest(context, 'GET', `${INSTANCE_POLICY_ENDPOINT[kind]}/access`);
+}
+
+const PROJECT_POLICY_ENDPOINT = {
+	node: 'node-type-policies',
+	credential: 'credential-type-policies',
+} as const satisfies Record<RestrictedTypeKind, string>;
+
+const projectPolicyEndpoint = (kind: RestrictedTypeKind, projectId: string) =>
+	`/projects/${projectId}/${PROJECT_POLICY_ENDPOINT[kind]}/project`;
+
+/** The policy of one team project. It has the shape of the instance policy of the same kind. */
+export async function fetchProjectPolicy<K extends RestrictedTypeKind>(
+	context: IRestApiContext,
+	kind: K,
+	projectId: string,
+): Promise<InstancePolicy<K>> {
+	return await makeRestApiRequest(context, 'GET', projectPolicyEndpoint(kind, projectId));
+}
+
+export async function fetchProjectAccess(
+	context: IRestApiContext,
+	kind: RestrictedTypeKind,
+	projectId: string,
+): Promise<ProjectTypeAccessResponse> {
+	return await makeRestApiRequest(
+		context,
+		'GET',
+		`${projectPolicyEndpoint(kind, projectId)}/access`,
+	);
+}
+
+/**
+ * Gives each type in `body.changes` its access in the project, in one write. `inherit` removes the
+ * rule of the project. Fails with 409 when `body.version` is not the current version of the project
+ * policy.
+ */
+export async function setProjectTypeAccess<K extends RestrictedTypeKind>(
+	context: IRestApiContext,
+	kind: K,
+	projectId: string,
+	body: SetProjectTypeAccessDto,
+): Promise<InstancePolicyWriteResult<K>> {
+	return await makeRestApiRequest(
+		context,
+		'PATCH',
+		`${projectPolicyEndpoint(kind, projectId)}/access`,
+		body,
+	);
 }
 
 export async function fetchProjectPolicies(
