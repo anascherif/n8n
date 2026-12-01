@@ -89,6 +89,19 @@ export async function createProjectPolicy(
 	return await makeRestApiRequest(context, 'POST', '/project-policies', { projectId });
 }
 
+/**
+ * Removes the project policy of both kinds, so the project follows the instance policy again. The
+ * versions are the ones the list returned. Fails with 409 when either one changed since, and with
+ * 404 when the project has no policy.
+ */
+export async function deleteProjectPolicy(
+	context: IRestApiContext,
+	projectId: string,
+	versions: { nodeTypesVersion: number; credentialTypesVersion: number },
+): Promise<{ success: boolean }> {
+	return await makeRestApiRequest(context, 'DELETE', `/project-policies/${projectId}`, versions);
+}
+
 export async function fetchCredentialTypeUsage(
 	context: IRestApiContext,
 ): Promise<CredentialTypeUsageResponse> {

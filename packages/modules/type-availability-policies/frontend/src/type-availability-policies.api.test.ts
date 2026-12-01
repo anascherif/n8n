@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import {
 	createProjectPolicy,
+	deleteProjectPolicy,
 	fetchCredentialTypeSummaries,
 	fetchCredentialTypeUsage,
 	fetchInstanceAccess,
@@ -76,6 +77,20 @@ describe('project policy requests', () => {
 		expect(makeRestApiRequest).toHaveBeenCalledWith(context, 'POST', '/project-policies', {
 			projectId: 'project-1',
 		});
+	});
+
+	it('removes a project policy with the versions the list returned', async () => {
+		await deleteProjectPolicy(context, 'project-1', {
+			nodeTypesVersion: 3,
+			credentialTypesVersion: 0,
+		});
+
+		expect(makeRestApiRequest).toHaveBeenCalledWith(
+			context,
+			'DELETE',
+			'/project-policies/project-1',
+			{ nodeTypesVersion: 3, credentialTypesVersion: 0 },
+		);
 	});
 });
 
