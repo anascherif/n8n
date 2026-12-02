@@ -23,6 +23,7 @@ describe('DatabaseLeaseProvider', () => {
 	const config = mock<LeasesConfig>({
 		leaseSeconds: 20,
 		renewSeconds: 5,
+		renewJitterRatio: 0.1,
 		marginSeconds: 5,
 		claimPollMs: 2000,
 		claimPollJitterRatio: 0.2,

@@ -54,6 +54,8 @@ export class LeaseClaimer implements LeaseSessionListener {
 
 	private pollTimer: NodeJS.Timeout | undefined;
 
+	private pollInFlight: Promise<void> | undefined;
+
 	private claimNotBefore = 0;
 
 	constructor(private readonly deps: LeaseClaimerDeps) {}
@@ -91,7 +93,8 @@ export class LeaseClaimer implements LeaseSessionListener {
 		clearTimeout(this.pollTimer);
 		this.pollTimer = undefined;
 		for (const lease of this.heldLeasesByKey.values()) lease.abort('shutdown');
-		await Promise.all(this.holdersInFlight);
+		// The session manager stops after this, so no claim transaction may still be open.
+		await Promise.all([this.pollInFlight, ...this.holdersInFlight]);
 	}
 
 	private async checkHeldLeases(sessionId: string): Promise<void> {
@@ -119,7 +122,10 @@ export class LeaseClaimer implements LeaseSessionListener {
 		const jitter = 1 + (Math.random() * 2 - 1) * this.deps.config.claimPollJitterRatio;
 		this.pollTimer = setTimeout(() => {
 			this.pollTimer = undefined;
-			void this.pollLoop().finally(() => this.schedulePoll());
+			this.pollInFlight = this.pollLoop().finally(() => {
+				this.pollInFlight = undefined;
+				this.schedulePoll();
+			});
 		}, this.deps.config.claimPollMs * jitter);
 	}
 
@@ -201,7 +207,7 @@ export class LeaseClaimer implements LeaseSessionListener {
 		try {
 			await hold(lease);
 		} catch (error) {
-			logger.debug('Lease holder failed', { kind, key: lease.key, error });
+			logger.warn('Lease holder failed', { kind, key: lease.key, error });
 		}
 		try {
 			await leases.releaseIfStillHeld(lease.fence, {});
