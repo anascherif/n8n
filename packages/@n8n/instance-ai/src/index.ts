@@ -880,6 +880,7 @@ export type {
 	InstanceAiSkippedFile,
 	InstanceAiSkippedFiles,
 	InstanceAiStoreWorkflowFile,
+	InstanceAiWorkflowFileSource,
 	InstanceAiStoredFile,
 	InstanceAiStoredFileReader,
 	InstanceAiSkillService,

@@ -2603,6 +2603,7 @@ export class InstanceAiAdapterService {
 					verificationPinData: options?.verificationPinData,
 					inputData,
 					binary: options?.binary,
+					binaryMode: workflow.settings?.binaryMode,
 					triggerNode,
 				});
 				if (pinDataPlan.startNodeName) {
@@ -2758,8 +2759,14 @@ export class InstanceAiAdapterService {
 					const storeOutputFile = allowSendingParameterValues
 						? options?.storeOutputFile
 						: undefined;
-					if (storeOutputFile && outcome.execution && result.status !== 'running') {
-						Object.assign(result, await storeRunOutputFiles(outcome.execution, storeOutputFile));
+					if (storeOutputFile && outcome.execution) {
+						Object.assign(
+							result,
+							await storeRunOutputFiles(outcome.execution, storeOutputFile, {
+								nodeTypes,
+								grantedBinaryIds: binaryDataAccess,
+							}),
+						);
 					}
 					trackBuilderExecutedWorkflow(result.status, telemetryError);
 					// Saved workflow pins fed this run (they ride every instance-ai run) —
