@@ -35,6 +35,7 @@ import {
 	type AgentMetricsSubject,
 	type FinishedAgentExecutionStatus,
 } from './agent-execution-metrics';
+import { AgentTraceCollectionService } from './agent-trace-collection.service';
 import { AgentExecutionUpdateBroadcaster } from './agent-execution-update-broadcaster';
 import { getBackgroundApproval } from './approval/decision-continuation';
 import { AgentTurnAlreadyRunningError } from './agent-turn-already-running.error';
@@ -234,6 +235,7 @@ export class AgentExecutionService {
 		private readonly integrationMessageContext: IntegrationMessageContextService,
 		private readonly metrics: AgentExecutionMetrics,
 		private readonly goalBasedTelemetry: AgentGoalBasedTelemetryService,
+		private readonly traceCollection: AgentTraceCollectionService,
 	) {}
 
 	async startExecutionRecording(
@@ -544,6 +546,13 @@ export class AgentExecutionService {
 			// Save the terminal row first. A rejected finalization must not replace a stored blob.
 			await this.moveFinalTimelineToBlob(executionId, settled, storedAt);
 			await this.completeRecordedExecution(settled, executionId, status);
+			void this.traceCollection.collectTurn({
+				projectId: params.projectId,
+				agentId: params.agentId,
+				threadId: params.threadId,
+				executionId,
+				userId: params.telemetry?.userId,
+			});
 
 			this.executionUpdateBroadcaster.notify({
 				projectId: params.projectId,
